@@ -38,7 +38,11 @@ export const WOOD: Gallery = {
   title: 'Wood',
   photos: [
     { name: 'DSC6731', width: 3678, height: 4016 },
+    { name: 'DSC6849', width: 5671, height: 3963 },
     { name: 'DSC6914', width: 6016, height: 4016 },
     { name: 'DSC6965', width: 6016, height: 4016 },
+    { name: 'IMG_1835', width: 3290, height: 5170 },
+    { name: 'IMG_1837', width: 5408, height: 3605 },
+    { name: 'IMG_1854', width: 3707, height: 5561 },
   ],
 };
