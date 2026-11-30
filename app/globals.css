@@ -446,11 +446,11 @@ html:has(.stage[data-route="home"]) body {
   pointer-events: none;
 }
 
-/* The links hang below the logo without nudging it. The mark sits a little
-   left of centre, and the links move with it. */
+/* The links hang below the logo without nudging it. The mark sits 7% of the
+   logo's width left of centre, and the links move with it. */
 .mark {
   position: relative;
-  left: -7vw;
+  translate: -7% 0;
 }
 
 .logo {
