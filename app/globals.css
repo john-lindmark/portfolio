@@ -435,7 +435,7 @@ html:has(.stage[data-route="home"]) body {
 }
 
 /* --------------------------------------------------------------------------
-   Home: the logo centred over the statue, and the links beneath it
+   Home: the logo just left of centre over the statue, and the links beneath it
    -------------------------------------------------------------------------- */
 .home {
   position: fixed;
@@ -446,9 +446,11 @@ html:has(.stage[data-route="home"]) body {
   pointer-events: none;
 }
 
-/* The links hang below the logo without nudging it off centre. */
+/* The links hang below the logo without nudging it. The mark sits a little
+   left of centre, and the links move with it. */
 .mark {
   position: relative;
+  left: -7vw;
 }
 
 .logo {
