@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { track, type PhotoMove } from './analytics';
 import type { Photo, Section } from './galleries';
 import { HeaderAction } from './HeaderAction';
 
@@ -62,18 +63,52 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
   );
   const count = photos.length;
   const [index, setIndex] = useState(0);
-  const go = useCallback((step: number) => setIndex((i) => (i + step + count) % count), [count]);
+  // Analytics: how the last move between photos was made (see the effect below).
+  const move = useRef<PhotoMove | 'open'>('open');
+  const go = useCallback(
+    (step: number, how: PhotoMove) => {
+      move.current = how;
+      setIndex((i) => (i + step + count) % count);
+    },
+    [count],
+  );
 
   // The single view is only built the first time it's asked for, then kept,
   // so it can fade in and out rather than appear.
   const [single, setSingle] = useState(false);
   const [singleBuilt, setSingleBuilt] = useState(false);
   const openPhoto = (i: number) => {
+    move.current = 'open';
     setIndex(i);
     setSingleBuilt(true);
     // Let it land in the page, hidden, before showing it, so it fades.
     requestAnimationFrame(() => requestAnimationFrame(() => setSingle(true)));
   };
+
+  // Analytics: one event per photo shown in the single view, and one on the
+  // way back to the index, with how many different photos were seen.
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    if (!single) return;
+    const photo = photos[index];
+    if (!photo) return;
+    const props = { gallery: title, section: photo.section.title, photo: photo.name, position: index + 1, total: count };
+    if (move.current === 'open') {
+      seen.current = new Set([photo.key]);
+      track('photo_opened', props);
+    } else {
+      seen.current.add(photo.key);
+      track('photo_viewed', { ...props, method: move.current });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [single, index]);
+  const closePhotos = useCallback(
+    (how: 'button' | 'escape') => {
+      track('photos_closed', { gallery: title, method: how, photos_viewed: seen.current.size });
+      setSingle(false);
+    },
+    [title],
+  );
 
   const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
   const markLoaded = useCallback(
@@ -110,15 +145,15 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!single || e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'Escape') setSingle(false);
-      else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'Escape') closePhotos('escape');
+      else if (e.key === 'ArrowLeft') go(-1, 'key');
+      else if (e.key === 'ArrowRight') go(1, 'key');
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, single]);
+  }, [go, single, closePhotos]);
 
   // Swipes: horizontal moves only, so a vertical drag never flips the photo.
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -132,7 +167,7 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
     if (!s || s.id !== e.pointerId) return;
     const dx = e.clientX - s.x;
     const dy = e.clientY - s.y;
-    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
+    if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1, 'swipe');
   };
 
   // Only the current photo and its neighbours are in the single view, so the
@@ -234,10 +269,10 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
           )}
           {count > 1 && (
             <>
-              <button type="button" className="gallery-arrow" data-dir="prev" aria-label="Previous photo" onClick={() => go(-1)}>
+              <button type="button" className="gallery-arrow" data-dir="prev" aria-label="Previous photo" onClick={() => go(-1, 'arrow')}>
                 <Arrow />
               </button>
-              <button type="button" className="gallery-arrow" data-dir="next" aria-label="Next photo" onClick={() => go(1)}>
+              <button type="button" className="gallery-arrow" data-dir="next" aria-label="Next photo" onClick={() => go(1, 'arrow')}>
                 <Arrow />
               </button>
             </>
@@ -253,7 +288,7 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
           aria-hidden={!single || undefined}
           tabIndex={single ? undefined : -1}
           data-shown={single || undefined}
-          onClick={() => setSingle(false)}
+          onClick={() => closePhotos('button')}
         >
           <GridIcon />
         </button>

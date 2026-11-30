@@ -2,6 +2,7 @@
 
 import { useEffect, useImperativeHandle, useRef, type Ref } from 'react';
 import { FLOOD_MS } from './timing';
+import { track } from './analytics';
 
 // The Winged Victory, turning under a fixed backlight. It lives in the root
 // layout, so it stays loaded (and keeps turning) while pages change around it.
@@ -202,6 +203,7 @@ export function Statue({
       viewAt(START); // the opening view, set while it's still dark
       loaded.current!.resolve();
       onLoad();
+      track('statue_loaded', { ms: Math.round(performance.now()), ok: true });
       reveal();
       // Reduced motion: hold the statue still.
       if (!matchMedia('(prefers-reduced-motion: reduce)').matches) frame = requestAnimationFrame(step);
@@ -210,6 +212,7 @@ export function Statue({
     const onError = () => {
       loaded.current!.resolve();
       onLoad();
+      track('statue_loaded', { ms: Math.round(performance.now()), ok: false });
       onHalfway();
     };
 

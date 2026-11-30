@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { track, type SectionName } from './analytics';
 import { useNavigate } from './Experience';
 import { SECTIONS } from './sections';
 import { CENTER_MS, TAP_HOLD_MS } from './timing';
@@ -35,6 +36,17 @@ export function HomeNav() {
     setOpen(next);
   };
 
+  // Analytics: the first time the links actually come into view on this visit
+  // to home. (Until the statue's light is halfway up they're held back, see
+  // data-nav-ready in Experience.tsx, so a pointer resting there earlier
+  // doesn't count.)
+  const revealed = useRef(false);
+  const noteReveal = (method: 'mouse' | 'touch' | 'keyboard') => {
+    if (revealed.current || !document.querySelector('.stage[data-nav-ready]')) return;
+    revealed.current = true;
+    track('home_nav_revealed', { method });
+  };
+
   useEffect(() => {
     const inZone = (x: number, y: number) => {
       const w = window.innerWidth;
@@ -50,11 +62,15 @@ export function HomeNav() {
     };
 
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse') show(inZone(e.clientX, e.clientY));
+      if (e.pointerType !== 'mouse') return;
+      const next = inZone(e.clientX, e.clientY);
+      show(next);
+      if (next) noteReveal('mouse');
     };
     const onDown = (e: PointerEvent) => {
       if (e.pointerType === 'mouse') return; // a tap anywhere on the page
       show(true);
+      noteReveal('touch');
       clearTimeout(timer.current);
       timer.current = window.setTimeout(() => show(false), TAP_HOLD_MS);
     };
@@ -72,10 +88,11 @@ export function HomeNav() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const choose = (e: MouseEvent<HTMLAnchorElement>, href: string) => {
+  const choose = (e: MouseEvent<HTMLAnchorElement>, href: string, label: SectionName) => {
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; // new tab etc.
     e.preventDefault();
     if (isChosen.current) return;
+    track('section_chosen', { section: label });
     // How far this link sits from the centre line under the logo, so it can
     // glide there.
     const row = nav.current!.getBoundingClientRect();
@@ -96,12 +113,13 @@ export function HomeNav() {
       data-open={open || undefined}
       data-chosen={chosen ? true : undefined}
       aria-label="Sections"
+      onFocus={() => noteReveal('keyboard')}
     >
       {SECTIONS.map(({ href, label }) => (
         <TransitionLink
           key={href}
           href={href}
-          onClick={(e) => choose(e, href)}
+          onClick={(e) => choose(e, href, label)}
           data-chosen={chosen === href || undefined}
           aria-current={chosen === href ? 'page' : undefined}
         >
