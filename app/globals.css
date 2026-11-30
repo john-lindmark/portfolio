@@ -444,7 +444,6 @@ html:has(.stage[data-route="home"]) body {
   justify-content: center;
   align-items: center;
   pointer-events: none;
-  transition: opacity calc(var(--flood) * 0.4) var(--ease-in);
 }
 
 /* The links hang below the logo without nudging it off centre. */
@@ -463,6 +462,7 @@ html:has(.stage[data-route="home"]) body {
   display: block;
   width: 7.5rem;
   height: auto;
+  transition: filter var(--flood) ease-in-out;
 }
 
 /* The reveal starts once the model has loaded, so a slow connection never
@@ -519,7 +519,8 @@ html:has(.stage[data-route="home"]) body {
   opacity: 0.72;
   transition:
     opacity 0.4s ease,
-    translate var(--center) cubic-bezier(0.65, 0, 0.35, 1);
+    translate var(--center) cubic-bezier(0.65, 0, 0.35, 1),
+    color var(--flood) ease-in-out;
 }
 
 .home-nav a:focus-visible {
@@ -550,7 +551,7 @@ html:has(.stage[data-route="home"]) body {
    fade. Then the light comes up. */
 .home-nav[data-chosen] a {
   opacity: 0;
-  transition-duration: calc(var(--center) * 0.6), var(--center);
+  transition-duration: calc(var(--center) * 0.6), var(--center), var(--flood);
 }
 
 .home-nav[data-chosen] a[data-chosen] {
@@ -558,9 +559,15 @@ html:has(.stage[data-route="home"]) body {
   translate: var(--shift, 0) 0;
 }
 
-/* Clicked: everything on home falls away as the light comes up. */
-.stage[data-leaving="home"] .home {
-  opacity: 0;
+/* Then, as the light comes up, the logo and the chosen label stay where they
+   are and turn from white to black with the room, so they're still there,
+   readable, when the flood is complete and the page changes. */
+.stage[data-leaving="home"] .logo img {
+  filter: invert(1);
+}
+
+.stage[data-leaving="home"] .home-nav a[data-chosen] {
+  color: var(--color-midnight);
 }
 
 /* --------------------------------------------------------------------------
