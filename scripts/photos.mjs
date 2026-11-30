@@ -1,6 +1,6 @@
 // Makes the web sizes of any new gallery photo.
 //
-// Drop full-size photos into a section folder, e.g. public/images/wood/12/,
+// Drop full-size photos into a section folder, e.g. public/images/wood/Nº12/,
 // and this writes each one's two published sizes beside it, the long edge
 // scaled down to 1280px and 2560px (never up), then removes the original:
 //   DSC7001.jpg -> DSC7001-1280.jpg, DSC7001-2560.jpg
@@ -15,7 +15,7 @@ import sharp from 'sharp';
 const PAGES = ['wood', 'photo'];
 const SIZES = [1280, 2560];
 const ROOT = path.join(process.cwd(), 'public', 'images');
-const DONE = /-\d+\.jpe?g$/i;
+const DONE = /-(1280|2560)\.jpe?g$/i;
 const PHOTO = /\.(jpe?g|png|tiff?|webp)$/i;
 
 let made = 0;

@@ -5,14 +5,15 @@ import path from 'node:path';
 // The galleries are built from the folders under public/images/<page>/, read
 // when the site is built. Each sub-folder is one section of the page:
 //
-//   public/images/wood/12/DSC7001-1280.jpg     -> the section "№12"
-//   public/images/wood/12/DSC7001-2560.jpg
-//   public/images/photo/paris/IMG_0846-1280.jpg -> the section "Paris"
+//   public/images/wood/Nº12/IMG_1915-1280.jpg   -> the section "Nº12"
+//   public/images/wood/Nº12/IMG_1915-2560.jpg
+//   public/images/photo/Paris/IMG_0846-1280.jpg -> the section "Paris"
 //
 // Every photo is published in two sizes, its long edge scaled down to 1280px
 // and 2560px (never up): <name>-1280.jpg and <name>-2560.jpg. Photos in a
 // section run in file-name order, unless an entry in NOTES below says
-// otherwise. Numbered folders read as "№<number>" and run highest first.
+// otherwise. A section is titled with its folder's name; numbered folders
+// run highest first.
 //
 // To add a piece, add a folder; to add a photo, drop its two sizes into one.
 
@@ -30,7 +31,7 @@ type Note = { title?: string; caption?: string; order?: string[] };
 
 /** Optional extras for a section, by "<page>/<folder>". */
 const NOTES: Record<string, Note> = {
-  'photo/paris': {
+  'photo/Paris': {
     caption: 'Paris • Canon A1 • Canon 35mm f2.8 TS S.S.C. • Raw scans',
     order: [
       'IMG_0846', 'IMG_0571', 'IMG_0825', 'IMG_0862', 'IMG_0923', 'IMG_1092', 'IMG_1239',
@@ -40,7 +41,7 @@ const NOTES: Record<string, Note> = {
 };
 
 const ROOT = path.join(process.cwd(), 'public', 'images');
-const FILE = /^(.+)-(\d+)\.jpe?g$/i;
+const FILE = /^(.+)-(1280|2560)\.jpe?g$/i;
 
 /** A JPEG's pixel size, read from its frame header. */
 function jpegSize(file: string): { width: number; height: number } {
@@ -66,11 +67,11 @@ const number = (folder: string) => {
   return m ? Number(m[0]) : null;
 };
 
+/** The folder's own name ("Nº12", "Paris"); a bare number reads as "Nº<n>". */
 function titleFor(folder: string) {
-  const n = number(folder);
-  if (n !== null) return `№${n}`;
-  const words = folder.replace(/[-_]+/g, ' ').trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
+  const name = folder.normalize('NFC').replace(/[-_]+/g, ' ').trim();
+  if (/^\d+$/.test(name)) return `Nº${name}`;
+  return name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 function loadSection(page: string, folder: string): Section {

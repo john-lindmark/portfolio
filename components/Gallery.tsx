@@ -156,10 +156,10 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
         {sections.map((section, s) => (
           <section key={section.id} className="gallery-section" aria-labelledby={`section-${section.id}`}>
             <h2 id={`section-${section.id}`} className="gallery-title">
-              {section.title.startsWith('№') ? (
+              {/^N[º°o]/.test(section.title) ? (
                 <>
-                  <span className="gallery-numero">№</span>
-                  {section.title.slice(1)}
+                  <span className="gallery-numero">{section.title.slice(0, 2)}</span>
+                  {section.title.slice(2)}
                 </>
               ) : (
                 section.title
