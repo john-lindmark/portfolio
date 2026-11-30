@@ -5,7 +5,8 @@ import type { Photo, Section } from './galleries';
 import { HeaderAction } from './HeaderAction';
 
 // A gallery page opens on its index: each section (a piece of furniture, a
-// city) under a large title, its photos in a row beneath. Choosing a photo
+// city) under a large title, its photos in a grid beneath (2 columns on
+// phones, 3 wider up, each fitted inside a square). Choosing a photo
 // slowly swaps to that photo alone, fitted inside the screen with a 32px
 // margin. From there the arrow keys, a swipe or the arrows in the side margins
 // move through every photo on the page; the grid button in the header's right
@@ -175,7 +176,7 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
                       <img
                         src={smallest(photo)}
                         srcSet={srcSet(photo)}
-                        sizes="(max-width: 767px) calc(100vw - 64px), 45vw"
+                        sizes="(min-width: 768px) calc((100vw - 128px) / 3), calc((100vw - 96px) / 2)"
                         width={photo.width}
                         height={photo.height}
                         alt=""
