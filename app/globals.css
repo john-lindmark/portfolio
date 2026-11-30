@@ -446,15 +446,16 @@ html:has(.stage[data-route="home"]) body {
   pointer-events: none;
 }
 
-/* The links hang below the logo without nudging it. The mark sits 7% of the
-   logo's width left of centre, and the links move with it. */
+/* The links hang below the logo without nudging it. */
 .mark {
   position: relative;
-  translate: -7% 0;
 }
 
 .logo {
   margin: 0;
+  /* Just the logo sits 7% of its width left of centre; the links below stay
+     centred on the screen. */
+  translate: -7% 0;
   /* Comes in once the statue is already emerging from the dark, on an even
      curve (no sudden start), and finishes with the light. */
   animation: fade 3.4s cubic-bezier(0.45, 0, 0.55, 1) 1.9s both paused;
