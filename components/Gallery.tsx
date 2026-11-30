@@ -19,6 +19,10 @@ import { HeaderAction } from './HeaderAction';
 
 /** Horizontal travel (px) that counts as a swipe. */
 const SWIPE = 40;
+/** Analytics: time on a photo shorter than this was passing through, not looking. */
+const MIN_PHOTO_MS = 300;
+/** Analytics: cap on one stretch of time on a photo, so a screen left on doesn't skew it. */
+const MAX_PHOTO_MS = 5 * 60_000;
 
 /** "Back to all photos" grid icon. */
 function GridIcon() {
@@ -88,6 +92,39 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
   // Analytics: one event per photo shown in the single view, and one on the
   // way back to the index, with how many different photos were seen.
   const seen = useRef(new Set<string>());
+
+  // Analytics: time on each photo in the single view, sent as photo_time when
+  // it's left. Only time with the tab visible counts: switching away sends
+  // what's built up so far, and the clock restarts on coming back.
+  const timing = useRef<{ i: number; since: number | null } | null>(null);
+  const sendTime = useCallback((leaving = false) => {
+    const t = timing.current;
+    if (!t || t.since === null) return;
+    const ms = Math.min(performance.now() - t.since, MAX_PHOTO_MS);
+    t.since = null;
+    const photo = photos[t.i];
+    if (!photo || ms < MIN_PHOTO_MS) return;
+    track('photo_time', { gallery: title, section: photo.section.title, photo: photo.name, position: t.i + 1, total: count, ms: Math.round(ms) }, { leaving });
+  }, [photos, title, count]);
+  useEffect(() => {
+    sendTime();
+    timing.current = single ? { i: index, since: document.visibilityState === 'visible' ? performance.now() : null } : null;
+  }, [single, index, sendTime]);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') sendTime(true);
+      else if (timing.current) timing.current.since = performance.now();
+    };
+    const onPageHide = () => sendTime(true);
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      sendTime(); // moving to another page of the site from the single view
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [sendTime]);
+
   useEffect(() => {
     if (!single) return;
     const photo = photos[index];

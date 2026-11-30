@@ -34,13 +34,18 @@ type Events = {
   photo_opened: Photo;
   /** Moved to another photo in the single-photo view. */
   photo_viewed: Photo & { method: PhotoMove };
+  /** Time spent on one photo in the single-photo view, sent on leaving it. Only
+   *  visible time counts; one stretch is capped at 5 minutes. */
+  photo_time: Photo & { ms: number };
   /** Went back from the single-photo view to the gallery's index. */
   photos_closed: { gallery: string; method: 'button' | 'escape'; photos_viewed: number };
   /** The statue finished loading (or failed to: ok false); ms since the page started loading. */
   statue_loaded: { ms: number; ok: boolean };
 };
 
-export function track<E extends keyof Events>(event: E, properties: Events[E]) {
+/** `leaving`: the page is being hidden or closed, so send this one at once
+ *  by beacon rather than queue it, or it's lost with the page. */
+export function track<E extends keyof Events>(event: E, properties: Events[E], { leaving = false } = {}) {
   if (!posthog.__loaded) return;
-  posthog.capture(event, properties);
+  posthog.capture(event, properties, leaving ? { send_instantly: true, transport: 'sendBeacon' } : undefined);
 }
