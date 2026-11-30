@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { Cormorant_Garamond } from 'next/font/google';
 import { Experience } from '@/components/Experience';
 import './globals.css';
 
@@ -16,11 +17,20 @@ export const metadata: Metadata = {
   },
 };
 
+// The galleries' section titles.
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['400'],
+  style: ['italic'],
+  variable: '--font-cormorant',
+  display: 'swap',
+});
+
 export const viewport: Viewport = { themeColor: '#000000' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={cormorant.variable}>
       <head>
         {/* MyFonts webfont license page-view counter for DIN. */}
         <link rel="stylesheet" href="https://hello.myfonts.net/count/2d7cd4" />

@@ -4,7 +4,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "npx serve out"
+    "start": "npx serve out",
+    "photos": "node scripts/photos.mjs",
+    "predev": "node scripts/photos.mjs",
+    "prebuild": "node scripts/photos.mjs"
   },
   "dependencies": {
     "@google/model-viewer": "4.4.0",
@@ -16,6 +19,8 @@
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "server-only": "^0.0.1",
+    "sharp": "^0.35.5",
     "typescript": "^5"
   }
 }

@@ -24,6 +24,8 @@
   --font-regular: 'DIN-Regular', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-bold: 'DIN-Bold', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --font-condensed: 'din-condensed-web', 'DIN-Bold', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  /* Cormorant Garamond, loaded in app/layout.tsx */
+  --font-display: var(--font-cormorant), 'Cormorant Garamond', Garamond, Georgia, serif;
 
   /* Motion */
   --ease-out: cubic-bezier(0, 0.48, 0.19, 1.01);
@@ -681,8 +683,9 @@ html:has(.stage[data-route="home"]) body {
 }
 
 /* --------------------------------------------------------------------------
-   Galleries (Photo, Wood): one photo at a time, fitted to the screen below the
-   header with a 32px margin; the arrows sit in the side margins.
+   Galleries (Photo, Wood): an index of sections, and one photo at a time,
+   fitted to the screen below the header with a 32px margin; the arrows sit
+   in the side margins.
    -------------------------------------------------------------------------- */
 html:has(.gallery),
 html:has(.gallery) body {
@@ -732,14 +735,14 @@ html:has(.gallery) body {
   opacity: 1;
 }
 
-/* Single photo and grid cross-fade, slowly. The hidden one also goes
+/* Index and single photo cross-fade, slowly. The hidden one also goes
    invisible once faded, so it can't be clicked or tabbed into. */
 .gallery {
   --view: 1.2s;
 }
 
 .gallery-single,
-.gallery-grid {
+.gallery-index {
   position: absolute;
   inset: 0;
   transition:
@@ -747,8 +750,8 @@ html:has(.gallery) body {
     visibility 0s linear 0s;
 }
 
-.gallery[data-view="grid"] .gallery-single,
-.gallery[data-view="single"] .gallery-grid {
+.gallery[data-view="index"] .gallery-single,
+.gallery[data-view="single"] .gallery-index {
   opacity: 0;
   visibility: hidden;
   transition:
@@ -756,31 +759,57 @@ html:has(.gallery) body {
     visibility 0s linear var(--view);
 }
 
-/* The grid scrolls below the top margin, so the label and buttons up there
-   never sit over a photo. */
-.gallery-grid {
+/* The index: each section's number (or name) set large in Cormorant
+   Garamond, its photos in a grid beneath. It scrolls
+   below the top margin, so the header never sits over a photo. */
+.gallery-index {
   top: var(--margin);
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 0 var(--margin);
 }
 
-.gallery-grid ul {
+.gallery-section {
+  padding: clamp(3rem, 9vh, 6rem) 0 clamp(4rem, 14vh, 9rem);
+}
+
+.gallery-section:first-child {
+  padding-top: clamp(2.5rem, 7vh, 5rem);
+}
+
+.gallery-title {
+  margin: 0 0 clamp(2rem, 7vh, 5.5rem);
+  font-family: var(--font-display);
+  font-variant-numeric: lining-nums; /* figures on the line, not hanging below */
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(5rem, 13vw, 13rem);
+  line-height: 0.9;
+  letter-spacing: -0.01em;
+}
+
+.gallery-numero {
+  margin-right: -0.06em; /* the number tucks in under the º */
+}
+
+/* Each section's photos: the grid the galleries have always used. Every
+   photo fitted inside a square, 2 columns on phones, 3 wider up. */
+.gallery-section ul {
   list-style: none;
   margin: 0;
-  padding: 0 var(--margin) var(--margin);
+  padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--margin);
 }
 
 @media (min-width: 768px) {
-  .gallery-grid ul {
+  .gallery-section ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-/* Each photo fitted inside a square. */
-.gallery-grid button {
+.gallery-section button {
   display: block;
   width: 100%;
   aspect-ratio: 1;
@@ -791,12 +820,12 @@ html:has(.gallery) body {
   -webkit-tap-highlight-color: transparent;
 }
 
-.gallery-grid button:focus-visible {
+.gallery-section button:focus-visible {
   outline: 1px solid var(--ink);
   outline-offset: 0.375rem;
 }
 
-.gallery-grid img {
+.gallery-section img {
   display: block;
   width: 100%;
   height: 100%;
@@ -805,25 +834,25 @@ html:has(.gallery) body {
   transition: opacity var(--view) ease;
 }
 
-.gallery-grid img[data-loaded] {
+.gallery-section img[data-loaded] {
   opacity: 1;
 }
 
-/* The gallery's action in the header: the grid icon over a single photo, the
-   square icon over the grid, cross-fading with the view. */
+/* The gallery's action in the header: over a single photo, the grid icon
+   that goes back to the index. It fades with the view. */
 .gallery-toggle {
   --view: 1.2s;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s linear 0s;
 }
 
-.gallery-toggle span {
-  grid-area: 1 / 1; /* both icons in the same spot */
-  display: grid;
-  transition: opacity var(--view) ease-in-out;
-}
-
-.gallery-toggle[aria-pressed="false"] [data-icon="single"],
-.gallery-toggle[aria-pressed="true"] [data-icon="grid"] {
+.gallery-toggle:not([data-shown]) {
   opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.3s ease,
+    visibility 0s linear 0.3s;
 }
 
 /* Centred in the bottom margin, under the photo. */
@@ -1045,8 +1074,7 @@ html:has(.gallery) body {
     transition-duration: 0.15s;
   }
 
-  .gallery,
-  .gallery-toggle {
+  .gallery {
     --view: 0.2s;
   }
 }
