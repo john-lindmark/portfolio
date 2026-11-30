@@ -1,40 +1,28 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react';
-import type { Gallery as GallerySet, Photo } from './galleries';
+import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import type { Photo, Section } from './galleries';
 import { HeaderAction } from './HeaderAction';
 
-// One photo at a time, fitted inside the screen with a 32px margin. Move
-// through them with the arrow keys, a swipe, or the arrows that sit in the
-// margins either side of the photo, vertically centred.
+// A gallery page opens on its index: each section (a piece of furniture, a
+// city) under a large title, its photos in a row beneath. Choosing a photo
+// slowly swaps to that photo alone, fitted inside the screen with a 32px
+// margin. From there the arrow keys, a swipe or the arrows in the side margins
+// move through every photo on the page; the grid button in the header's right
+// square, or Escape, goes back to the index.
 //
 // Nothing shows until the first photo has loaded: the page holds on white,
 // then everything fades in together (see .gallery[data-ready] in the CSS).
-// Each later photo also fades in only once it has loaded.
-//
-// The button in the header's right square swaps, slowly, to a grid of every photo
-// (2 columns on phones, 3 wider up) that scrolls vertically. Choosing one
-// opens it; Escape or the button again goes back.
+// Every other photo fades in on its own once it has loaded.
 
 /** Horizontal travel (px) that counts as a swipe. */
 const SWIPE = 40;
 
-const SIZES = [1280, 2560];
-
-/** "View all" grid icon. */
+/** "Back to all photos" grid icon. */
 function GridIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="M3.5,11V3.5H11V11H3.5Zm0,9.5V13H11v7.5H3.5ZM13,11V3.5h7.5V11H13Zm0,9.5V13h7.5v7.5H13ZM5,9.5H9.5V5H5V9.5Zm9.5,0H19V5H14.5V9.5Zm0,9.5H19V14.5H14.5V19ZM5,19H9.5V14.5H5V19Zm9.5-9.5Zm0,5Zm-5,0Zm0-5Z" />
-    </svg>
-  );
-}
-
-/** "One photo" icon, shown on the toggle while the grid is open. */
-function SingleIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M3.5,20.5V3.5h17v17H3.5ZM5,19H19V5H5V19Zm0,0V5V19Z" />
     </svg>
   );
 }
@@ -48,68 +36,88 @@ function Arrow() {
   );
 }
 
-function sources(folder: string, { name, width, height }: Photo) {
-  const long = Math.max(width, height);
-  return SIZES.map((size) => {
-    const w = Math.round(width * Math.min(1, size / long));
-    return `/images/${folder}/${name}-${size}.jpg ${w}w`;
-  }).join(', ');
+const srcSet = (photo: Photo) => photo.sources.map((s) => `${s.url} ${s.width}w`).join(', ');
+const smallest = (photo: Photo) => photo.sources[0].url;
+
+/** One caption, broken only at its bullets on a narrow screen. */
+function Caption({ text }: { text: string }) {
+  return (
+    <span>
+      {text.split(' • ').map((part, i) => (
+        <span key={i}>
+          {i > 0 && ' • '}
+          <span className="nowrap">{part}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
-export function Gallery({ set }: { set: GallerySet }) {
-  const { folder, title, caption, photos } = set;
+export function Gallery({ title, sections }: { title: string; sections: Section[] }) {
+  // Every photo on the page, in order, remembering which section it's from.
+  const photos = useMemo(
+    () => sections.flatMap((section) => section.photos.map((photo) => ({ ...photo, key: `${section.id}/${photo.name}`, section }))),
+    [sections],
+  );
   const count = photos.length;
   const [index, setIndex] = useState(0);
-  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
-  const markLoaded = useCallback(
-    (name: string) => setLoaded((done) => (done.has(name) ? done : new Set(done).add(name))),
-    [],
-  );
-  const ready = loaded.has(photos[0].name);
   const go = useCallback((step: number) => setIndex((i) => (i + step + count) % count), [count]);
 
-  // The grid is only built the first time it's asked for, then kept, so it can
-  // fade in and out rather than appear.
-  const [grid, setGrid] = useState(false);
-  const [gridBuilt, setGridBuilt] = useState(false);
-  const [tilesLoaded, setTilesLoaded] = useState<ReadonlySet<string>>(() => new Set());
-  const markTile = useCallback(
-    (name: string) => setTilesLoaded((done) => (done.has(name) ? done : new Set(done).add(name))),
-    [],
-  );
-  const gridEl = useRef<HTMLDivElement>(null);
-  const openGrid = () => {
-    setGridBuilt(true);
-    // Let the grid land in the page, hidden, before showing it, so it fades.
-    requestAnimationFrame(() => requestAnimationFrame(() => setGrid(true)));
-  };
+  // The single view is only built the first time it's asked for, then kept,
+  // so it can fade in and out rather than appear.
+  const [single, setSingle] = useState(false);
+  const [singleBuilt, setSingleBuilt] = useState(false);
   const openPhoto = (i: number) => {
     setIndex(i);
-    setGrid(false);
+    setSingleBuilt(true);
+    // Let it land in the page, hidden, before showing it, so it fades.
+    requestAnimationFrame(() => requestAnimationFrame(() => setSingle(true)));
   };
 
-  // Opening the grid, bring the photo you were on into view.
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  const markLoaded = useCallback(
+    (key: string) => setLoaded((done) => (done.has(key) ? done : new Set(done).add(key))),
+    [],
+  );
+  const [tilesLoaded, setTilesLoaded] = useState<ReadonlySet<string>>(() => new Set());
+  const markTile = useCallback(
+    (key: string) => setTilesLoaded((done) => (done.has(key) ? done : new Set(done).add(key))),
+    [],
+  );
+  const ready = count === 0 || tilesLoaded.has(photos[0].key);
+
+  // A photo that finished loading before React took over the page never fires
+  // onLoad, so check the ones already in the page once on arrival.
+  const indexEl = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!grid) return;
-    const tile = gridEl.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
-    tile?.scrollIntoView({ block: 'center' });
+    indexEl.current?.querySelectorAll<HTMLImageElement>('img[data-key]').forEach((img) => {
+      if (img.complete) markTile(img.dataset.key!);
+    });
+  }, [markTile]);
+
+  // Back on the index, bring the photo you were on into view.
+  const wasSingle = useRef(false);
+  useEffect(() => {
+    if (wasSingle.current && !single) {
+      const tile = indexEl.current?.querySelector<HTMLElement>(`[data-index="${index}"]`);
+      tile?.scrollIntoView({ block: 'center' });
+    }
+    wasSingle.current = single;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [grid]);
+  }, [single]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (grid) {
-        if (e.key !== 'Escape') return;
-        setGrid(false);
-      } else if (e.key === 'ArrowLeft') go(-1);
+      if (!single || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === 'Escape') setSingle(false);
+      else if (e.key === 'ArrowLeft') go(-1);
       else if (e.key === 'ArrowRight') go(1);
       else return;
       e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [go, grid]);
+  }, [go, single]);
 
   // Swipes: horizontal moves only, so a vertical drag never flips the photo.
   const start = useRef<{ x: number; y: number; id: number } | null>(null);
@@ -126,110 +134,113 @@ export function Gallery({ set }: { set: GallerySet }) {
     if (Math.abs(dx) > SWIPE && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1);
   };
 
-  // A photo that finished loading before React took over the page never fires
-  // onLoad, so check the ones already in the page once on arrival.
-  const frame = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    frame.current?.querySelectorAll<HTMLImageElement>('img[data-name]').forEach((img) => {
-      if (img.complete) markLoaded(img.dataset.name!);
-    });
-  }, [markLoaded]);
-
-  // Only the current photo and its neighbours are in the page, so the next
-  // one is usually loaded before it's asked for.
+  // Only the current photo and its neighbours are in the single view, so the
+  // next one is usually loaded before it's asked for.
   const near = (i: number) => {
     const d = Math.abs(i - index);
     return d <= 1 || d === count - 1;
   };
 
+  const current = photos[index];
+  const caption = current?.section.caption ?? current?.section.title;
+  let n = 0; // running position of each photo across sections
+
   return (
     <div
       className="gallery"
       data-ready={ready || undefined}
-      data-view={grid ? 'grid' : 'single'}
-      aria-roledescription="carousel"
+      data-view={single ? 'single' : 'index'}
       aria-label={title}
     >
-      <div className="gallery-single" inert={grid}>
-        <div
-          ref={frame}
-          className="gallery-frame"
-          onPointerDown={onPointerDown}
-          onPointerUp={onPointerUp}
-          onPointerCancel={() => (start.current = null)}
-        >
-          {photos.map((photo, i) =>
-            near(i) ? (
-              <img
-                key={photo.name}
-                className="gallery-photo"
-                data-name={photo.name}
-                data-current={i === index || undefined}
-                data-loaded={loaded.has(photo.name) || undefined}
-                onLoad={() => markLoaded(photo.name)}
-                onError={() => markLoaded(photo.name)}
-                src={`/images/${folder}/${photo.name}-1280.jpg`}
-                srcSet={sources(folder, photo)}
-                sizes="calc(100vw - 64px)"
-                width={photo.width}
-                height={photo.height}
-                alt={`${title}, ${i + 1} of ${count}`}
-                aria-hidden={i !== index || undefined}
-                draggable={false}
-                decoding="async"
-              />
-            ) : null,
-          )}
-        </div>
-        {caption && (
-          <p className="gallery-caption">
-            {/* Each part stays whole; on a narrow screen it only breaks at a bullet. */}
-            <span>
-              {caption.split(' • ').map((part, i) => (
-                <span key={i}>
-                  {i > 0 && ' • '}
-                  <span className="nowrap">{part}</span>
-                </span>
-              ))}
-            </span>
-          </p>
-        )}
-        {count > 1 && (
-          <>
-            <button type="button" className="gallery-arrow" data-dir="prev" aria-label="Previous photo" onClick={() => go(-1)}>
-              <Arrow />
-            </button>
-            <button type="button" className="gallery-arrow" data-dir="next" aria-label="Next photo" onClick={() => go(1)}>
-              <Arrow />
-            </button>
-          </>
-        )}
+      <div ref={indexEl} className="gallery-index" inert={single}>
+        {sections.map((section, s) => (
+          <section key={section.id} className="gallery-section" aria-labelledby={`section-${section.id}`}>
+            <h2 id={`section-${section.id}`} className="gallery-title">
+              {section.title.startsWith('№') ? (
+                <>
+                  <span className="gallery-numero">№</span>
+                  {section.title.slice(1)}
+                </>
+              ) : (
+                section.title
+              )}
+            </h2>
+            <ul>
+              {section.photos.map((photo, p) => {
+                const i = n++;
+                const key = photos[i].key;
+                return (
+                  <li key={key}>
+                    <button type="button" data-index={i} aria-label={`Open ${section.title}, photo ${p + 1} of ${section.photos.length}`} onClick={() => openPhoto(i)}>
+                      <img
+                        src={smallest(photo)}
+                        srcSet={srcSet(photo)}
+                        sizes="(max-width: 767px) calc(100vw - 64px), 45vw"
+                        width={photo.width}
+                        height={photo.height}
+                        alt=""
+                        data-key={key}
+                        data-loaded={tilesLoaded.has(key) || undefined}
+                        onLoad={() => markTile(key)}
+                        onError={() => markTile(key)}
+                        loading={s === 0 ? 'eager' : 'lazy'}
+                        decoding="async"
+                        draggable={false}
+                      />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
       </div>
 
-      {gridBuilt && (
-        <div ref={gridEl} className="gallery-grid" inert={!grid}>
-          <ul>
-            {photos.map((photo, i) => (
-              <li key={photo.name}>
-                <button type="button" data-index={i} aria-label={`Open ${title}, ${i + 1} of ${count}`} onClick={() => openPhoto(i)}>
-                  <img
-                    src={`/images/${folder}/${photo.name}-1280.jpg`}
-                    srcSet={sources(folder, photo)}
-                    sizes="(min-width: 768px) calc((100vw - 128px) / 3), calc((100vw - 96px) / 2)"
-                    width={photo.width}
-                    height={photo.height}
-                    alt=""
-                    data-loaded={tilesLoaded.has(photo.name) || undefined}
-                    onLoad={() => markTile(photo.name)}
-                    onError={() => markTile(photo.name)}
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                  />
-                </button>
-              </li>
-            ))}
-          </ul>
+      {singleBuilt && (
+        <div className="gallery-single" inert={!single} aria-roledescription="carousel" aria-label={title}>
+          <div
+            className="gallery-frame"
+            onPointerDown={onPointerDown}
+            onPointerUp={onPointerUp}
+            onPointerCancel={() => (start.current = null)}
+          >
+            {photos.map((photo, i) =>
+              near(i) ? (
+                <img
+                  key={photo.key}
+                  className="gallery-photo"
+                  data-current={i === index || undefined}
+                  data-loaded={loaded.has(photo.key) || undefined}
+                  onLoad={() => markLoaded(photo.key)}
+                  onError={() => markLoaded(photo.key)}
+                  src={smallest(photo)}
+                  srcSet={srcSet(photo)}
+                  sizes="calc(100vw - 64px)"
+                  width={photo.width}
+                  height={photo.height}
+                  alt={`${photo.section.title}, ${i + 1} of ${count}`}
+                  aria-hidden={i !== index || undefined}
+                  draggable={false}
+                  decoding="async"
+                />
+              ) : null,
+            )}
+          </div>
+          {caption && (
+            <p className="gallery-caption">
+              <Caption key={caption} text={caption} />
+            </p>
+          )}
+          {count > 1 && (
+            <>
+              <button type="button" className="gallery-arrow" data-dir="prev" aria-label="Previous photo" onClick={() => go(-1)}>
+                <Arrow />
+              </button>
+              <button type="button" className="gallery-arrow" data-dir="next" aria-label="Next photo" onClick={() => go(1)}>
+                <Arrow />
+              </button>
+            </>
+          )}
         </div>
       )}
 
@@ -237,21 +248,18 @@ export function Gallery({ set }: { set: GallerySet }) {
         <button
           type="button"
           className="site-icon gallery-toggle"
-          aria-label={grid ? 'Back to one photo' : 'Show all photos'}
-          aria-pressed={grid}
-          onClick={() => (grid ? setGrid(false) : openGrid())}
+          aria-label="Back to all photos"
+          aria-hidden={!single || undefined}
+          tabIndex={single ? undefined : -1}
+          data-shown={single || undefined}
+          onClick={() => setSingle(false)}
         >
-          <span data-icon="grid">
-            <GridIcon />
-          </span>
-          <span data-icon="single">
-            <SingleIcon />
-          </span>
+          <GridIcon />
         </button>
       </HeaderAction>
 
       <p className="visually-hidden" aria-live="polite">
-        {grid ? `${title}, all ${count} photos` : `${title}, photo ${index + 1} of ${count}`}
+        {single && current ? `${current.section.title}, photo ${index + 1} of ${count}` : ''}
       </p>
     </div>
   );
