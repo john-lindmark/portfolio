@@ -19,7 +19,6 @@ const LINES = [
   'I’m John Lindmark.',
   'I spend my time at work building and leading talent-dense teams to achieve ambitious ends through ambiguity.',
   'I’ve found my best work is done before I understand the rules and usually in a brief, energetic flourish of expression.',
-  'I feel like we’re violently tearing ourselves away from our heritage as we race towards the frontier of AI.',
   'I’ve started to cherish quiet, prolonged time in nature.',
 ];
 
