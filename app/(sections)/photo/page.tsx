@@ -4,7 +4,7 @@ import { loadGallery } from '@/components/galleries';
 
 export const metadata: Metadata = { title: 'Photo' };
 
-// One section per folder in public/images/photo/ (Paris, for now).
+// One section per folder in public/images/photo/ (Paris, Wilderness, ...).
 export default function PhotoPage() {
   return (
     <>

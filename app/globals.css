@@ -809,6 +809,19 @@ html:has(.gallery) body {
   }
 }
 
+/* A wide section: one photo to a row, full width, in its own proportions. */
+.gallery-section[data-wide] ul {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gallery-section[data-wide] button {
+  aspect-ratio: auto;
+}
+
+.gallery-section[data-wide] img {
+  height: auto;
+}
+
 .gallery-section button {
   display: block;
   width: 100%;

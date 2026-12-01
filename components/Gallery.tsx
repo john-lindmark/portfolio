@@ -7,7 +7,8 @@ import { HeaderAction } from './HeaderAction';
 
 // A gallery page opens on its index: each section (a piece of furniture, a
 // city) under a large title, its photos in a grid beneath (2 columns on
-// phones, 3 wider up, each fitted inside a square). Choosing a photo
+// phones, 3 wider up, each fitted inside a square), or, for a wide section,
+// one to a row at full width. Choosing a photo
 // slowly swaps to that photo alone, fitted inside the screen with a 32px
 // margin. From there the arrow keys, a swipe or the arrows in the side margins
 // move through every photo on the page; the grid button in the header's right
@@ -227,7 +228,7 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
     >
       <div ref={indexEl} className="gallery-index" inert={single}>
         {sections.map((section, s) => (
-          <section key={section.id} className="gallery-section" aria-labelledby={`section-${section.id}`}>
+          <section key={section.id} className="gallery-section" data-wide={section.wide || undefined} aria-labelledby={`section-${section.id}`}>
             <h2 id={`section-${section.id}`} className="gallery-title">
               {/^N[º°o]/.test(section.title) ? (
                 <>
@@ -248,7 +249,7 @@ export function Gallery({ title, sections }: { title: string; sections: Section[
                       <img
                         src={smallest(photo)}
                         srcSet={srcSet(photo)}
-                        sizes="(min-width: 768px) calc((100vw - 128px) / 3), calc((100vw - 96px) / 2)"
+                        sizes={section.wide ? 'calc(100vw - 64px)' : '(min-width: 768px) calc((100vw - 128px) / 3), calc((100vw - 96px) / 2)'}
                         width={photo.width}
                         height={photo.height}
                         alt=""

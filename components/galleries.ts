@@ -12,7 +12,7 @@ import path from 'node:path';
 // Every photo is published in two sizes, its long edge scaled down to 1280px
 // and 2560px (never up): <name>-1280.jpg and <name>-2560.jpg. Photos in a
 // section run in file-name order, unless an entry in NOTES below says
-// otherwise. A section is titled with its folder's name; numbered folders
+// otherwise (it can also lay a section's photos out one to a row, full width). A section is titled with its folder's name; numbered folders
 // run highest first.
 //
 // To add a piece, add a folder; to add a photo, drop its two sizes into one.
@@ -24,10 +24,12 @@ export type Section = {
   title: string;
   /** Under the photo in the single-photo view; the title if there's none. */
   caption?: string;
+  /** One photo to a row, full width and uncropped, instead of the grid. */
+  wide?: boolean;
   photos: Photo[];
 };
 
-type Note = { title?: string; caption?: string; order?: string[] };
+type Note = { title?: string; caption?: string; order?: string[]; wide?: boolean };
 
 /** Optional extras for a section, by "<page>/<folder>". */
 const NOTES: Record<string, Note> = {
@@ -38,7 +40,20 @@ const NOTES: Record<string, Note> = {
       'IMG_1242', 'IMG_1206', 'IMG_1277', 'IMG_1298', 'IMG_1314', 'IMG_1511',
     ],
   },
+  'photo/Wilderness': {
+    wide: true,
+    order: ['mt-hood'],
+  },
 };
+
+/** Names compared loosely: "Mt Hood", "mt_hood" and "mt-hood" are the same. */
+const loose = (name: string) => name.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** The note for a folder, whatever the case of its name. */
+function noteFor(page: string, folder: string): Note {
+  const key = loose(`${page}/${folder}`);
+  return Object.entries(NOTES).find(([k]) => loose(k) === key)?.[1] ?? {};
+}
 
 const ROOT = path.join(process.cwd(), 'public', 'images');
 const FILE = /^(.+)-(1280|2560)\.jpe?g$/i;
@@ -85,9 +100,10 @@ function loadSection(page: string, folder: string): Section {
     byName.set(m[1], [...(byName.get(m[1]) ?? []), { url, ...size }]);
   }
 
-  const note = NOTES[`${page}/${folder}`] ?? {};
+  const note = noteFor(page, folder);
+  const order = note.order?.map(loose);
   const rank = (name: string) => {
-    const at = note.order?.indexOf(name) ?? -1;
+    const at = order?.indexOf(loose(name)) ?? -1;
     return at === -1 ? Infinity : at;
   };
   const names = [...byName.keys()].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'en', { numeric: true }));
@@ -96,6 +112,7 @@ function loadSection(page: string, folder: string): Section {
     id: folder,
     title: note.title ?? titleFor(folder),
     caption: note.caption,
+    wide: note.wide,
     photos: names.map((name) => {
       const sources = byName.get(name)!.sort((a, b) => a.width - b.width);
       const largest = sources[sources.length - 1];
