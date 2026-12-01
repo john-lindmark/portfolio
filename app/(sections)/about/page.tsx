@@ -17,7 +17,7 @@ function photo(name: string, width: number, height: number) {
 
 const LINES = [
   'I’m John Lindmark.',
-  'I spend my time at work building and leading talent-dense teams to achieve ambitious ends through ambiguity.',
+  'I spend my time at work building and leading talent-dense teams to achieve ambitious ends.',
   'I’ve found my best work is done before I understand the rules and usually in a brief, energetic flourish of expression.',
   'I’ve started to cherish quiet, prolonged time in nature.',
 ];
