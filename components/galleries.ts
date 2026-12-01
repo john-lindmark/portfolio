@@ -42,7 +42,7 @@ const NOTES: Record<string, Note> = {
   },
   'photo/Wilderness': {
     wide: true,
-    order: ['mt-hood'],
+    order: ['mt-hood-pano-01_4096'],
   },
 };
 
